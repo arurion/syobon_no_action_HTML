@@ -367,7 +367,15 @@ function key_z(){
 }
 
 // ====== 乱数 ======
-function rand(n){ return Math.floor(Math.random()*(n+1)); }
+// DxLib GetRand再現: MT19937、srandMT方式の初期化（69069 LCGの上位16bitを2回分）、
+// 値は剰余ではなく (乱数32bit * (n+1)) >> 32 のスケーリング。原作はSRand未呼び出しで
+// DxLib側の初期シードは不明なため、シードには現在時刻を使う。
+const mtState = new Uint32Array(624); let mtIndex = 624;
+function mtSeed(seed){ let step = seed >>> 0; for(let i=0;i<624;i++){ mtState[i] = step & 0xffff0000; step = (Math.imul(step,69069)+1)>>>0; mtState[i] |= (step & 0xffff0000)>>>16; step = (Math.imul(step,69069)+1)>>>0; } mtIndex = 624; mtTwist(); }
+function mtTwist(){ for(let k=0;k<624;k++){ const y=(mtState[k]&0x80000000)|(mtState[(k+1)%624]&0x7fffffff); mtState[k]=(mtState[(k+397)%624]^(y>>>1)^((y&1)?0x9908b0df:0))>>>0; } mtIndex=0; }
+function mtNext(){ if(mtIndex>=624) mtTwist(); let y=mtState[mtIndex++]; y^=y>>>11; y^=(y<<7)&0x9d2c5680; y^=(y<<15)&0xefc60000; y^=y>>>18; return y>>>0; }
+mtSeed(Date.now());
+function rand(n){ return Number((BigInt(mtNext())*BigInt(n+1))>>32n); }
 
 // ====== ゲーム変数(元コードの変数名を可能な限り維持) ======
 let main_state=100, maintm=0;
@@ -2400,7 +2408,7 @@ function loop(now){
   if(!lastT){ lastT=now; return; }
   accT += now - lastT;
   lastT = now;
-  const frameTime = 1000 / (key_space() ? 60 : 30);
+  const frameTime = Math.trunc(1000 / (key_space() ? 60 : 30)); // 原作wait2: 1000/xx[0]の整数除算で33ms/16ms
   let steps=0;
   while(accT >= frameTime && steps < 3){
     try{Mainprogram();}catch(e){console.error(e);}
