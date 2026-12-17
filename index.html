@@ -369,12 +369,12 @@ function key_z(){
 // ====== 乱数 ======
 // DxLib GetRand再現: MT19937、srandMT方式の初期化（69069 LCGの上位16bitを2回分）、
 // 値は剰余ではなく (乱数32bit * (n+1)) >> 32 のスケーリング。原作はSRand未呼び出しで
-// DxLib側の初期シードは不明なため、シードには現在時刻を使う。
+// DxLib初期化時にsrandMT(GetNowCount())で初期化される。
 const mtState = new Uint32Array(624); let mtIndex = 624;
 function mtSeed(seed){ let step = seed >>> 0; for(let i=0;i<624;i++){ mtState[i] = step & 0xffff0000; step = (Math.imul(step,69069)+1)>>>0; mtState[i] |= (step & 0xffff0000)>>>16; step = (Math.imul(step,69069)+1)>>>0; } mtIndex = 624; mtTwist(); }
 function mtTwist(){ for(let k=0;k<624;k++){ const y=(mtState[k]&0x80000000)|(mtState[(k+1)%624]&0x7fffffff); mtState[k]=(mtState[(k+397)%624]^(y>>>1)^((y&1)?0x9908b0df:0))>>>0; } mtIndex=0; }
 function mtNext(){ if(mtIndex>=624) mtTwist(); let y=mtState[mtIndex++]; y^=y>>>11; y^=(y<<7)&0x9d2c5680; y^=(y<<15)&0xefc60000; y^=y>>>18; return y>>>0; }
-mtSeed(Date.now());
+mtSeed(Math.floor(performance.now())); // DxLib初期化時はsrandMT(GetNowCount())
 function rand(n){ return Number((BigInt(mtNext())*BigInt(n+1))>>32n); }
 
 // ====== ゲーム変数(元コードの変数名を可能な限り維持) ======
@@ -426,8 +426,8 @@ let amsgtm=mkArr(AMAX,0),amsgtype=mkArr(AMAX,0);
 let anobia=mkArr(AMAX,3000),anobib=mkArr(AMAX,3000);
 
 // anx/any: 敵サイズ(100倍単位)
-let anx=new Array(160).fill(3000);
-let any=new Array(160).fill(3000);
+let anx=new Array(160).fill(0); // 未定義グラフィックはGetGraphSize失敗で書き込まれず0のまま（DxLibソース確認）
+let any=new Array(160).fill(0);
 
 let ba=mkArr(BMAX,-9000000),bb=mkArr(BMAX,1),btm=mkArr(BMAX,0);
 let btype=mkArr(BMAX,0),bxtype=mkArr(BMAX,0),bz=mkArr(BMAX,1);
@@ -460,11 +460,10 @@ function setupAnx(){
     30:[3000,3600],31:[4900,7900],
     79:[12000,1500],
     80:[7000,4000],81:[7000,4000],82:[3000,3000],83:[4900,4800],84:[3000,3000],
-    85:[2500,30000],86:[4900,5900],87:[1800,1800],
+    85:[2500,30000],86:[4900,5900],
     90:[6400,6300],
     100:[3000,3000],101:[3000,3000],102:[3000,3000],
-    105:[3000,3000],110:[3000,3000],150:[3600,5000],151:[3700,4700],
-    152:[4900,5900],155:[3000,3600],200:[3000,3000],
+    105:[3000,3000],110:[3000,3000],130:[7000,4000],
   };
   for(const [k,v] of Object.entries(sz)){ anx[+k]=v[0]; any[+k]=v[1]; }
 }
@@ -519,8 +518,8 @@ function ayobi(xa,xb,xc,xd2,xnotm,xtype,xxtype){
       amuki[aco]=(xa-fx <= ma+mnobia/2)?1:0;
       if(abrocktm[aco]>=1) amuki[aco]=1;
       if(abrocktm[aco]===20) amuki[aco]=0;
-      anobia[aco]=anx[xtype]||3000;
-      anobib[aco]=any[xtype]||3000;
+      anobia[aco]=anx[xtype]||0;
+      anobib[aco]=any[xtype]||0;
 
       // 再生中でない場合のみ鳴らす（毎フレーム頭出しされるのを防ぐ）
       if(xtype===7 && CheckSoundMem(10)===0) ot(10);
@@ -1678,8 +1677,8 @@ function Mainprogram(){
       for(let ttv=0;ttv<=1;ttv++){
         xx[0]=0;xx[1]=0;
         if(bz[bi2]===0&&btm[bi2]<0&&ba[bi2]-fx>=fxmax+2000&&ba[bi2]-fx<fxmax+2000+mc&&ttv===0){xx[0]=1;amuki[aco]=0;}
-        if(bz[bi2]===0&&btm[bi2]<0&&ba[bi2]-fx>=-400-(anx[btype[bi2]]||3000)+mc&&ba[bi2]-fx<-400-(anx[btype[bi2]]||3000)&&ttv===1){xx[0]=1;xx[1]=1;amuki[aco]=1;}
-        if(bz[bi2]===1&&ba[bi2]-fx>=0-(anx[btype[bi2]]||3000)&&ba[bi2]-fx<=fxmax+4000&&bb[bi2]-fy>=-9000&&bb[bi2]-fy<=fymax+4000&&btm[bi2]<0){xx[0]=1;bz[bi2]=0;}
+        if(bz[bi2]===0&&btm[bi2]<0&&ba[bi2]-fx>=-400-(anx[btype[bi2]]||0)+mc&&ba[bi2]-fx<-400-(anx[btype[bi2]]||0)&&ttv===1){xx[0]=1;xx[1]=1;amuki[aco]=1;}
+        if(bz[bi2]===1&&ba[bi2]-fx>=0-(anx[btype[bi2]]||0)&&ba[bi2]-fx<=fxmax+4000&&bb[bi2]-fy>=-9000&&bb[bi2]-fy<=fymax+4000&&btm[bi2]<0){xx[0]=1;bz[bi2]=0;}
 
         if(xx[0]===1){
           btm[bi2]=401;xx[0]=0;
