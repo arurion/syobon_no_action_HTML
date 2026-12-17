@@ -107,7 +107,7 @@ function ot(n) {
   const k = OTO[n]; if (!k||!SND[k]) return;
   try {
     const a = SND[k]; // クローンせず1つのAudio要素を使い回す
-    a.volume=0.6;
+    a.volume=1.0; // 原作はSE音量未変更(DxLib既定)
     a.currentTime=0; // DXLibと同様に頭出しして再生をやり直す（多重再生を防ぐ）
     a.play().catch(()=>{});
   } catch(e) {}
@@ -122,7 +122,9 @@ function bgmchange(n) {
 
 function playBGM() {
   if (!currentBGMAudio) return;
-  currentBGMAudio.loop=true; currentBGMAudio.volume=0.45;
+  currentBGMAudio.loop=true;
+  // 原作 loadg.cpp: oto[103]=spelunk のみ40%、他BGMは既定音量
+  currentBGMAudio.volume=(currentBGMKey==='bgm103')?0.4:1.0;
   currentBGMAudio.play().catch(()=>{});
 }
 
@@ -166,7 +168,7 @@ function setupGrap() {
   G(14,5,'brock2',33*2,66,30,30);
 
   // アイテム (type=2) item.png
-  for(let i=0;i<=7;i++) G(i,2,'item',33*i,0,30,30);
+  for(let i=0;i<=5;i++) G(i,2,'item',33*i,0,30,30); // 原作loadg.cppはt<=5
   G(0,5,'omake',167,0,45,45);
 
   // 敵 (type=3) teki.png / omake / omake2
@@ -224,8 +226,8 @@ let mirror = 0;
 function setcolor(r,g,b){ drawColor=`rgb(${r},${g},${b})`; }
 function setc0(){ drawColor='rgb(0,0,0)'; }
 function setc1(){ drawColor='rgb(255,255,255)'; }
-function fillrect(x,y,w,h){ if(w<=0||h<=0)return; ctx.fillStyle=drawColor; ctx.fillRect(x,y,w,h); }
-function drawrect(x,y,w,h){ if(w<=0||h<=0)return; ctx.strokeStyle=drawColor; ctx.lineWidth=1; ctx.strokeRect(x+.5,y+.5,w-1,h-1); }
+function fillrect(x,y,w,h){ if(w<0||h<0)return; ctx.fillStyle=drawColor; ctx.fillRect(x,y,w+1,h+1); } // DxLib DrawBoxは両端座標を含む
+function drawrect(x,y,w,h){ if(w<0||h<0)return; ctx.strokeStyle=drawColor; ctx.lineWidth=1; ctx.strokeRect(x+.5,y+.5,w,h); } // DxLib DrawBox(枠)は両端座標を含む
 function drawline(x1,y1,x2,y2){ ctx.strokeStyle=drawColor; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
 function fillarc(x,y,rx,ry){ ctx.fillStyle=drawColor; ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2); ctx.fill(); }
 function drawarc(x,y,rx,ry){ ctx.strokeStyle=drawColor; ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2); ctx.stroke(); }
@@ -541,7 +543,7 @@ function tekizimen(){
     if(aa[t]+anobia[t]-fx>x8-x0&&aa[t]-fx<x8+x2&&ab[t]+anobib[t]-fy>x9+x1v*3/4&&ab[t]-fy<x9+sd[tt2]-x2){aa[t]=x8-x0-anobia[t]+fx;amuki[t]=0;}
     if(aa[t]+anobia[t]-fx>x8+sc[tt2]-x0&&aa[t]-fx<x8+sc[tt2]+x0&&ab[t]+anobib[t]-fy>x9+x1v*3/4&&ab[t]-fy<x9+sd[tt2]-x2){aa[t]=x8+sc[tt2]+x0+fx;amuki[t]=1;}
     if(aa[t]+anobia[t]-fx>x8+x0&&aa[t]-fx<x8+sc[tt2]-x0&&ab[t]+anobib[t]-fy>x9&&ab[t]+anobib[t]-fy<x9+sd[tt2]-x1v&&ad[t]>=-100){ab[t]=sb[tt2]-fy-anobib[t]+100+fy;ad[t]=0;axzimen[t]=1;}
-    if(aa[t]+anobia[t]-fx>x8+x0&&aa[t]-fx<x8+sc[tt2]-x0&&ab[t]-fy>x9+sd[tt2]-x1v&&ab[t]-fy<x9+sd[tt2]+x0){ab[t]=x9+sd[tt2]+x0+fy;if(ad[t]<0)ad[t]=-ad[t]*2/3;}
+    if(aa[t]+anobia[t]-fx>x8+x0&&aa[t]-fx<x8+sc[tt2]-x0&&ab[t]-fy>x9+sd[tt2]-x1v&&ab[t]-fy<x9+sd[tt2]+x0){ab[t]=x9+sd[tt2]+x0+fy;if(ad[t]<0)ad[t]=Math.trunc(-ad[t]*2/3);}
   }
   // ブロック
   for(let tt2=0;tt2<TMAX;tt2++){
@@ -1061,17 +1063,14 @@ function stagep(){
 
 // ====== プレイヤー初期化 ======
 function initPlayer(){
+  // 原作Mainprogramのステージ開始時初期化そのまま
+  // (mjumptm/mkeytm/mmutekitm等は原作通り前ステージから持ち越す)
+  mainmsgtype=0;
+  stagecolor=1;
   ma=5600;mb=32000;mmuki=1;mhp=1;
   mc=0;md=0;mnobia=3000;mnobib=3600;
-  mtype=0;mxtype=0;mtm=0;mzz=0;
-  mzimen=0;mrzimen=0;mkasok=0;mmukitm=0;
-  mjumptm=0;mkeytm=0;mcleartm=0;
-  mmutekitm=0;mmutekion=0;
-  mztm=0;mztype=0;
-  mactp=0;mact=0;macttype=0;atkon=0;atktm=0;mactsok=0;msstar=0;
-  mmsgtm=0;mmsgtype=0;mainmsgtype=0;
-  stagecolor=1;fx=0;fy=0;fzx=0;stageonoff=0;
-  for(let i=0;i<8;i++)actaon[i]=0;
+  mtype=0;
+  fx=0;fy=0;fzx=0;stageonoff=0;
 }
 
 // ====== メインプログラム ======
@@ -1358,7 +1357,7 @@ function Mainprogram(){
               if(t3ord===ord_bot&&mtype!==100&&ttype[t]!==117){
                 if(ma+mnobia>x8+xx0*2+800&&ma<x8+xx1-xx0*2-800&&mb>x9-xx0*2&&mb<x9+xx1-xx0*2&&md<=0){
                   xx16=1;xx17=1;
-                  mb=x9+xx1+xx0;if(md<0)md=-md*2/3;
+                  mb=x9+xx1+xx0;if(md<0)md=Math.trunc(-md*2/3);
                   if(ttype[t]===1&&mzimen===0){
                     ot(3);
                     eyobi(ta[t]+1200,tb[t]+1200,300,-1000,0,160,1000,1000,1,120);eyobi(ta[t]+1200,tb[t]+1200,-300,-1000,0,160,1000,1000,1,120);
@@ -1366,7 +1365,7 @@ function Mainprogram(){
                     brockbreak(t);
                   }
                   if(ttype[t]===2&&mzimen===0){ot(4);eyobi(ta[t]+10,tb[t],0,-800,0,40,3000,3000,0,16);ttype[t]=3;}
-                  if(ttype[t]===7){ot(4);eyobi(ta[t]+10,tb[t],0,-800,0,40,3000,3000,0,16);mb=x9+xx1+xx0;ttype[t]=3;if(md<0)md=-md*2/3;}
+                  if(ttype[t]===7){ot(4);eyobi(ta[t]+10,tb[t],0,-800,0,40,3000,3000,0,16);mb=x9+xx1+xx0;ttype[t]=3;if(md<0)md=Math.trunc(-md*2/3);}
                 }
               }
               // 左右
@@ -1527,7 +1526,7 @@ function Mainprogram(){
           if(ma+mnobia>x8+xx0&&ma<x8+sc[si]-xx0&&mb+mnobib>x9&&mb+mnobib<x9+xx1&&md>=-100){mb=sb[si]-fy-mnobib+100;md=0;mzimen=1;}
           if(ma+mnobia>x8-xx0&&ma<x8+xx2&&mb+mnobib>x9+xx1*3/4&&mb<x9+sd[si]-xx2){ma=x8-xx0-mnobia;mc=0;}
           if(ma+mnobia>x8+sc[si]-xx0&&ma<x8+sc[si]+xx0&&mb+mnobib>x9+xx1*3/4&&mb<x9+sd[si]-xx2){ma=x8+sc[si]+xx0;mc=0;}
-          if(ma+mnobia>x8+xx0*2&&ma<x8+sc[si]-xx0*2&&mb>x9+sd[si]-xx1&&mb<x9+sd[si]+xx0){mb=x9+sd[si]+xx0;if(md<0)md=-md*2/3;}
+          if(ma+mnobia>x8+xx0*2&&ma<x8+sc[si]-xx0*2&&mb>x9+sd[si]-xx1&&mb<x9+sd[si]+xx0){mb=x9+sd[si]+xx0;if(md<0)md=Math.trunc(-md*2/3);}
         }
         // 土管(50)
         if(stype[si]===50){
@@ -2316,7 +2315,7 @@ function rpaint(){
       [28,'プログラム・描画・ネタ・動画編集',28],
       [29,'ちく',29],
 	  [30,'HTML移植',30], //かってにスタッフロール追加
-	  [31,'Gemini　Claude',31],
+	  [31,'Gemini　Claude　Muse',31],
 	  [32,'プレイしていただき　ありがとうございました～',32],
       //[30,'プレイしていただき　ありがとうございました～',30],
     ];
@@ -2381,8 +2380,8 @@ function ttmsg(){
       const a = lines[li][0];
       const text = lines[li][1];
       setc1();
-      // フォントサイズを 18px、行送りを 22px、余白を微調整
-      str(text, mx+10, my+8+a*22, 18, 5);
+      // 原作 ttmsg/txmsg: setfont(20,5), 位置 (60+6, 40+6+a*24)
+      str(text, mx+6, my+6+a*24, 20, 5);
     }
   }
   if(tmsgtype===3){
@@ -2392,15 +2391,28 @@ function ttmsg(){
 }
 
 // ====== ゲームループ ======
-let lastT=0;
+// 原作は wait2() で 30fps (Space押下時60fps) に固定。
+// ブラウザではアキュムレータ方式で同じフレームレートを維持し、
+// 処理落ち時は最大3フレームまで追いつく (それ以上は捨ててスローモーション化を防ぐ)。
+let lastT=0, accT=0, loopStarted=false;
 function loop(now){
   requestAnimationFrame(loop);
-  // スペースキーが押されていたら 60FPS、そうでなければ 30FPS
-  const currentFPS = key_space() ? 60 : 30;
-  const frameTime = 1000 / currentFPS;
-  if(now - lastT < frameTime - 2) return;
+  if(!lastT){ lastT=now; return; }
+  accT += now - lastT;
   lastT = now;
-  try{Mainprogram();}catch(e){console.error(e);}
+  const frameTime = 1000 / (key_space() ? 60 : 30);
+  let steps=0;
+  while(accT >= frameTime && steps < 3){
+    try{Mainprogram();}catch(e){console.error(e);}
+    accT -= frameTime;
+    steps++;
+  }
+  if(accT >= frameTime) accT = 0; // 追いつけない分は捨てる
+}
+function startLoop(){
+  if(loopStarted) return;
+  loopStarted = true;
+  requestAnimationFrame(loop);
 }
 
 // ====== アセットロード ======
@@ -2418,12 +2430,13 @@ function loadAssets(cb){
   });
   sndKeys.forEach(k=>{
     const a=new Audio();
-    const fin=()=>{SND[k]=a;check();};
+    let finished=false;
+    const fin=()=>{ if(finished) return; finished=true; SND[k]=a; check(); };
     a.addEventListener('canplaythrough',fin,{once:true});
     a.onerror=fin;
     a.preload='auto';
     a.src=SOUND_FILES[k];
-    setTimeout(fin,4000); // タイムアウト
+    setTimeout(fin,4000); // タイムアウト (finは一度だけ数える)
   });
 }
 
@@ -2432,10 +2445,10 @@ window.addEventListener('load',()=>{
   setupAnx();
   loadAssets(()=>{
     bgmchange(100);
-    requestAnimationFrame(loop);
+    startLoop();
   });
-  // ロード待たずに開始(画像なしでも動く)
-  setTimeout(()=>requestAnimationFrame(loop),500);
+  // ロード待たずに開始(画像なしでも動く)。startLoopは二重起動しない
+  setTimeout(startLoop,500);
 });
 
 // BGM開始(ユーザー操作が必要)
